@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <defs>
+    <linearGradient id="hpBand" x1="120" y1="60" x2="280" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#52525b"/>
+      <stop offset="50%" stop-color="#18181b"/>
+      <stop offset="100%" stop-color="#3f3f46"/>
+    </linearGradient>
+    <radialGradient id="hpCup" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#3f3f46"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="200" cy="252" rx="95" ry="18" fill="#000000" fill-opacity="0.16"/>
+  <!-- 3D Headband -->
+  <path d="M112 162C112 102 151 62 200 62C249 62 288 102 288 162" stroke="url(#hpBand)" stroke-width="16" stroke-linecap="round"/>
+  <path d="M118 162C118 108 154 70 200 70C246 70 282 108 282 162" stroke="#a1a1aa" stroke-opacity="0.35" stroke-width="3" stroke-linecap="round"/>
+  <!-- 3D Earcups -->
+  <rect x="88" y="144" width="44" height="84" rx="22" fill="url(#hpCup)" stroke="#71717a" stroke-width="2"/>
+  <rect x="268" y="144" width="44" height="84" rx="22" fill="url(#hpCup)" stroke="#71717a" stroke-width="2"/>
+  <rect x="122" y="152" width="16" height="68" rx="8" fill="#27272a"/>
+  <rect x="262" y="152" width="16" height="68" rx="8" fill="#27272a"/>
+  <ellipse cx="106" cy="186" rx="10" ry="20" fill="#ffffff" fill-opacity="0.08"/>
+  <ellipse cx="294" cy="186" rx="10" ry="20" fill="#ffffff" fill-opacity="0.08"/>
+</svg>

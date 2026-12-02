@@ -2,95 +2,146 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Studio Paper Light Mode (High Contrast, No Neon) */
+  --p-bg: #f4f4f0;
+  --p-surface: #ffffff;
+  --p-surface-2: #e7e5df;
+  --p-ink: #09090b;
+  --p-muted: #3f3f46;
+  --p-border: rgba(9, 9, 11, 0.16);
+  --p-border-strong: rgba(9, 9, 11, 0.28);
+  --p-accent: #b11226;
+  --p-accent-hover: #910e1e;
+  --p-accent-soft: rgba(177, 18, 38, 0.12);
+  --p-accent-ink: #ffffff;
+  --p-shadow-3d: 0 24px 48px -14px rgba(10, 10, 10, 0.16), 0 4px 12px rgba(10, 10, 10, 0.06);
+  --p-shadow-stage: 0 36px 70px -20px rgba(10, 10, 10, 0.22);
 
-.cart-container {
-  text-align: center !important; 
-  border: 1px solid #ccc; 
-  padding: 20px; 
-  display: flex !important;
-  justify-content: center !important; 
+  /* Legacy aliases for admin/auth/profile compatibility */
+  --bg-page: var(--p-bg);
+  --bg-surface: var(--p-surface);
+  --bg-surface-strong: var(--p-surface);
+  --text-primary: var(--p-ink);
+  --text-secondary: var(--p-muted);
+  --border-glass: var(--p-border);
+  --border-glass-strong: var(--p-border-strong);
+  --shadow-glass: var(--p-shadow-3d);
+  --shadow-glass-strong: var(--p-shadow-stage);
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
+html.dark {
+  /* Black & Crimson Hardware Palette (dealt by taste-skill, Zero Neon) */
+  --p-bg: #0a0a0a;
+  --p-surface: #151515;
+  --p-surface-2: #1f1f1f;
+  --p-ink: #efefef;
+  --p-muted: #8c8c8c;
+  --p-border: rgba(239, 239, 239, 0.11);
+  --p-border-strong: rgba(239, 239, 239, 0.22);
+  --p-accent: #b11226;
+  --p-accent-hover: #c9182e;
+  --p-accent-soft: rgba(177, 18, 38, 0.18);
+  --p-accent-ink: #ffffff;
+  --p-shadow-3d: 0 28px 60px -16px rgba(0, 0, 0, 0.78), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+  --p-shadow-stage: 0 40px 80px -20px rgba(0, 0, 0, 0.9);
 }
 
-th, td {
-  padding: 8px;
-  text-align: left;
+html {
+  scroll-behavior: smooth;
+  background-color: var(--p-bg);
+  color: var(--p-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
 }
 
-th {
-  background-color: #f2f2f2;
+body {
+  background-color: var(--p-bg);
+  color: var(--p-ink);
+  overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-img {
-  display: block;
-  margin: 0 auto;
+/* Architectural Surface & 3D Depth System */
+.surface-card {
+  background-color: var(--p-surface);
+  border: 1px solid var(--p-border);
+  box-shadow: var(--p-shadow-3d);
 }
 
-hr {
-  margin: 0;
-  border: none;
-  border-top: 1px solid #ccc;
+.glass-panel {
+  background-color: var(--p-surface);
+  border: 1px solid var(--p-border);
+  box-shadow: var(--p-shadow-3d);
 }
 
-
-
-
-
-
-
-.user-icon {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  margin-right: 20px; 
-  
+.glass-panel-strong {
+  background-color: var(--p-surface);
+  border: 1px solid var(--p-border-strong);
+  box-shadow: var(--p-shadow-stage);
 }
 
+.font-mono-spec {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
 
-.form-container {
-    flex: 1;
-    border: 1px solid black;
-    border-radius: 10px;
-    padding: 20px;
-    width: 300px;
+/* 3D Spatial Primitives */
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.perspective-1400 {
+  perspective: 1400px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+}
+
+/* Architectural 3D grid floor for hardware stage */
+.stage-grid-3d {
+  background-image:
+    linear-gradient(to right, var(--p-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--p-border) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px) translateZ(28px);
   }
-  
-  .form-group {
-    margin-bottom: 1rem;
+  50% {
+    transform: translateY(-8px) translateZ(42px);
   }
-  
-  .form-group label {
-    display: block;
+}
+
+.animate-float-slow {
+  animation: floatSlow 5.5s ease-in-out infinite;
+}
+
+/* Taste-skill micro-interaction layer */
+.btn-step {
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, border-color 160ms ease;
+}
+.btn-step:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+.btn-step:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
-  
-  .form-group input[type="text"],
-  .form-group input[type="email"],
-  .form-group textarea {
-    width: 100%;
-    padding: 0.5rem;
-    border: 1px solid #ced4da; /* Sınır çizgileri */
-    border-radius: 5px;
-    box-sizing: border-box;
+  .animate-float-slow {
+    animation: none !important;
   }
-  
-  .form-group textarea {
-    resize: vertical;
+  .btn-step:hover:not(:disabled),
+  .btn-step:active:not(:disabled) {
+    transform: none;
   }
-  
-  .btn {
-    padding: 0.5rem 1rem;
-    background-color: #007bff;
-    color: #fff;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-  }
-  
-  .btn:hover {
-    background-color: #0056b3;
-  }
-  
+}

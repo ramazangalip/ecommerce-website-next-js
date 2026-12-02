@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <defs>
+    <linearGradient id="beamCone" x1="200" y1="120" x2="200" y2="245" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="barMetal" x1="70" y1="95" x2="330" y2="125" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3f3f46"/>
+      <stop offset="50%" stop-color="#18181b"/>
+      <stop offset="100%" stop-color="#27272a"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="200" cy="245" rx="135" ry="18" fill="#000000" fill-opacity="0.14"/>
+  <polygon points="90,120 310,120 355,245 45,245" fill="url(#beamCone)"/>
+  <!-- 3D Lightbar & Clamp -->
+  <rect x="65" y="98" width="270" height="24" rx="12" fill="url(#barMetal)" stroke="#71717a" stroke-width="1.5"/>
+  <rect x="84" y="114" width="232" height="5" rx="2.5" fill="#fef9c3"/>
+  <rect x="182" y="74" width="36" height="26" rx="8" fill="#27272a" stroke="#71717a" stroke-width="1.5"/>
+</svg>
