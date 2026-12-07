@@ -4,6 +4,7 @@ import { Product } from '@/types/ecommerce';
 import { formatPriceTRY } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 30;
 
 interface ChatMessageInput {
   role: 'user' | 'assistant';
@@ -17,11 +18,9 @@ interface ParsedAssistantJson {
 
 function parseAssistantOutput(raw: string): ParsedAssistantJson {
   const trimmed = raw.trim();
-  // Try direct JSON parse first
   try {
     return JSON.parse(trimmed) as ParsedAssistantJson;
   } catch {
-    // Try extracting JSON block from markdown fences or surrounding text
     const jsonMatch = trimmed.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       try {
@@ -34,18 +33,55 @@ function parseAssistantOutput(raw: string): ParsedAssistantJson {
   return { reply: trimmed, recommendedProductIds: [] };
 }
 
+function buildFallbackRecommendation(
+  userQuery: string,
+  catalogProducts: Product[]
+): { reply: string; products: Product[] } {
+  const q = userQuery.toLowerCase();
+  const inStock = catalogProducts.filter((p) => p.stock_quantity > 0);
+  const pool = inStock.length > 0 ? inStock : catalogProducts;
+
+  // Check for budget number (e.g. "5000 tl", "3000")
+  const budgetMatch = q.match(/(\d[\d.]*)\s*(?:tl|₺|lira)?/);
+  const maxTl = budgetMatch ? Number(budgetMatch[1].replace(/\./g, '')) : null;
+
+  const keywords = q
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 3);
+
+  const scored = pool.map((p) => {
+    let score = p.stock_quantity > 0 ? 1 : 0;
+    const hay = `${p.title} ${p.category_name || ''} ${p.description}`.toLowerCase();
+    for (const kw of keywords) {
+      if (hay.includes(kw)) score += 3;
+    }
+    if (maxTl && p.price_cents / 100 <= maxTl) {
+      score += 4;
+    }
+    if (q.includes('ucuz') || q.includes('uygun') || q.includes('ekonomik')) {
+      score += Math.max(0, 5 - p.price_cents / 200000);
+    }
+    return { product: p, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score || a.product.price_cents - b.product.price_cents);
+  const picked = scored.slice(0, 3).map((s) => s.product);
+
+  const top = picked[0];
+  const reply =
+    picked.length > 0 && top
+      ? `Canlı kataloğumuzdan talebinize en uygun seçenek: ${top.title} (${formatPriceTRY(top.price_cents)}, ${top.stock_quantity > 0 ? `${top.stock_quantity} adet stokta` : 'tükendi'}). Diğer önerileri aşağıdan inceleyip doğrudan sepete ekleyebilirsiniz.`
+      : 'Şu anda kataloğumuzda aktif ürün bulunamadı.';
+
+  return { reply, products: picked };
+}
+
 export async function POST(req: NextRequest) {
   try {
     const apiKey = process.env.OPENROUTER_API_KEY;
     const model =
       process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b:free';
-
-    if (!apiKey) {
-      return NextResponse.json(
-        { error: 'OpenRouter API anahtarı yapılandırılmamış.' },
-        { status: 500 }
-      );
-    }
 
     const body = (await req.json()) as {
       messages?: ChatMessageInput[];
@@ -93,6 +129,15 @@ export async function POST(req: NextRequest) {
     `);
 
     const catalogProducts = productsRes.rows;
+    const lastUserMessage =
+      [...sanitizedMessages].reverse().find((m) => m.role === 'user')?.content ?? '';
+
+    if (!apiKey) {
+      return NextResponse.json(
+        buildFallbackRecommendation(lastUserMessage, catalogProducts)
+      );
+    }
+
     const productById = new Map<string, Product>();
     for (const p of catalogProducts) {
       productById.set(p.id, p);
@@ -103,9 +148,8 @@ export async function POST(req: NextRequest) {
       title: p.title,
       category: p.category_name || 'Genel',
       price: formatPriceTRY(p.price_cents),
-      price_tl: Number((p.price_cents / 100).toFixed(2)),
       stock: p.stock_quantity,
-      description: p.description,
+      description: p.description.slice(0, 140),
     }));
 
     const systemPrompt = `Sen VisionDevStudio e-ticaret mağazasının akıllı alışveriş asistanısın.
@@ -121,31 +165,39 @@ KURALLAR:
 CANLI VERİTABANI KATALOĞU:
 ${JSON.stringify(catalogSummary)}`;
 
-    const openRouterRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
-        'X-Title': 'VisionDevStudio AI Shopping Assistant',
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0.3,
-        max_tokens: 900,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          ...sanitizedMessages,
-        ],
-      }),
-    });
+    let openRouterRes: Response;
+    try {
+      openRouterRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        signal: AbortSignal.timeout(8500),
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
+          'X-Title': 'VisionDevStudio AI Shopping Assistant',
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          max_tokens: 450,
+          reasoning: { effort: 'none' },
+          messages: [
+            { role: 'system', content: systemPrompt },
+            ...sanitizedMessages,
+          ],
+        }),
+      });
+    } catch (fetchErr) {
+      console.warn('OpenRouter timeout/network fallback triggered:', fetchErr);
+      return NextResponse.json(
+        buildFallbackRecommendation(lastUserMessage, catalogProducts)
+      );
+    }
 
     if (!openRouterRes.ok) {
-      const errText = await openRouterRes.text();
-      console.error('OpenRouter API error:', openRouterRes.status, errText);
+      console.warn('OpenRouter API fallback triggered:', openRouterRes.status);
       return NextResponse.json(
-        { error: 'Yapay zeka servisinden yanıt alınamadı.' },
-        { status: 502 }
+        buildFallbackRecommendation(lastUserMessage, catalogProducts)
       );
     }
 
@@ -158,7 +210,19 @@ ${JSON.stringify(catalogSummary)}`;
     };
 
     const rawContent = completion.choices?.[0]?.message?.content ?? '';
+    if (!rawContent.trim()) {
+      console.warn('OpenRouter returned empty content, using catalog fallback');
+      return NextResponse.json(
+        buildFallbackRecommendation(lastUserMessage, catalogProducts)
+      );
+    }
+
     const parsed = parseAssistantOutput(rawContent);
+    if (!parsed.reply?.trim()) {
+      return NextResponse.json(
+        buildFallbackRecommendation(lastUserMessage, catalogProducts)
+      );
+    }
 
     const recommendedProducts: Product[] = [];
     const seen = new Set<string>();
@@ -171,9 +235,7 @@ ${JSON.stringify(catalogSummary)}`;
     }
 
     return NextResponse.json({
-      reply:
-        parsed.reply?.trim() ||
-        'Size uygun ürünleri aşağıda listeledim.',
+      reply: parsed.reply.trim(),
       products: recommendedProducts.slice(0, 3),
     });
   } catch (error) {

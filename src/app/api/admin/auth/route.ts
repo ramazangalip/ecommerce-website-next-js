@@ -32,10 +32,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const forwardedProto = req.headers.get('x-forwarded-proto');
+    const isHttps =
+      forwardedProto === 'https' || req.nextUrl.protocol === 'https:';
+
     const token = createAdminSessionToken();
     const res = NextResponse.json({ success: true });
     res.cookies.set({
-      ...getAdminCookieOptions(),
+      ...getAdminCookieOptions(isHttps),
       value: token,
     });
     return res;

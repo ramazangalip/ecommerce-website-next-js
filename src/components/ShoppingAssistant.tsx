@@ -77,11 +77,16 @@ export default function ShoppingAssistant() {
         .filter((m) => m.id !== 'welcome')
         .map((m) => ({ role: m.role, content: m.content }));
 
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 12000);
+
       const res = await fetch('/api/ai/assistant', {
         method: 'POST',
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: apiMessages }),
       });
+      window.clearTimeout(timeoutId);
 
       const data = (await res.json()) as {
         reply?: string;

@@ -4,6 +4,7 @@ import { isAdminAuthenticated } from '@/lib/admin-auth';
 import { formatPriceTRY } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 30;
 
 interface StockProductRow {
   id: string;
@@ -116,30 +117,36 @@ KURALLAR:
 VERİLER:
 ${JSON.stringify(promptData)}`;
 
-      const openRouterRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-          'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
-          'X-Title': 'VisionDevStudio Admin Stock Analyst',
-        },
-        body: JSON.stringify({
-          model,
-          temperature: 0.2,
-          max_tokens: 700,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: 'Güncel stok durumunu yönetici için özetle.' },
-          ],
-        }),
-      });
+      try {
+        const openRouterRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          signal: AbortSignal.timeout(8500),
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
+            'X-Title': 'VisionDevStudio Admin Stock Analyst',
+          },
+          body: JSON.stringify({
+            model,
+            temperature: 0.2,
+            max_tokens: 500,
+            reasoning: { effort: 'none' },
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: 'Güncel stok durumunu yönetici için özetle.' },
+            ],
+          }),
+        });
 
-      if (openRouterRes.ok) {
-        const completion = (await openRouterRes.json()) as {
-          choices?: Array<{ message?: { content?: string } }>;
-        };
-        summaryText = (completion.choices?.[0]?.message?.content ?? '').trim();
+        if (openRouterRes.ok) {
+          const completion = (await openRouterRes.json()) as {
+            choices?: Array<{ message?: { content?: string } }>;
+          };
+          summaryText = (completion.choices?.[0]?.message?.content ?? '').trim();
+        }
+      } catch (fetchErr) {
+        console.warn('Admin AI stock report timeout/fallback triggered:', fetchErr);
       }
     }
 

@@ -63,12 +63,12 @@ export function isAdminAuthenticated(): boolean {
   return verifyAdminSessionToken(token);
 }
 
-export function getAdminCookieOptions() {
+export function getAdminCookieOptions(isHttps = process.env.NODE_ENV === 'production') {
   return {
     name: ADMIN_COOKIE_NAME,
     httpOnly: true,
     sameSite: 'lax' as const,
-    secure: process.env.NODE_ENV === 'production',
+    secure: isHttps,
     path: '/',
     maxAge: SESSION_TTL_SECONDS,
   };
